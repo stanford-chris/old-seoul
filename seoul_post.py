@@ -532,7 +532,7 @@ def gazette_postable(item):
 
 
 def item_date_en(item):
-    """'20 January 1982' from a gazette record's own date, or '' if it has none.
+    """'January 20, 1982' from a gazette record's own date, or '' if it has none.
 
     Only the gazette knows the exact day for certain, and it knows it for every
     record, so that day is taken from the data rather than asked of the model.
@@ -548,8 +548,26 @@ def item_date_en(item):
     if SOURCES.get(item.get('_source'), {}).get('day_is_placeholder'):
         return ''
     d = datetime.strptime(raw, '%Y-%m-%d')
-    # No leading zero on the day: UK style is "1 February", not "01 February".
-    return f'{d.day} {d.strftime("%B %Y")}'
+    # Month first, no leading zero: "February 1, 1982" (his call, 23 October
+    # 2026: this account's English dates follow Seoul Index's, month first).
+    return f'{d.strftime("%B")} {d.day}, {d.year}'
+
+
+_DAY_FIRST = re.compile(r'\b(\d{1,2}) (January|February|March|April|May|June|'
+                        r'July|August|September|October|November|December)'
+                        r'(?: (\d{4}))?\b')
+
+
+def us_date(text):
+    """'17 July 1968' -> 'July 17, 1968', and '17 July' -> 'July 17'.
+
+    The prompts ask for month first, but an instruction the model follows most
+    of the time still ships the exception, so its date is normalized here.
+    """
+    def fix(m):
+        day, month, year = m.groups()
+        return f'{month} {day}, {year}' if year else f'{month} {day}'
+    return _DAY_FIRST.sub(fix, text or '')
 
 
 def item_link(item, source):
@@ -585,11 +603,10 @@ def item_district(item):
     return DISTRICTS_EN.get(parts[2], '') if len(parts) > 2 else ''
 
 
-# Spelling is American, dates stay British (CLAUDE.md, 28 August 2026): the
-# house style narrowed "British style" to date format alone, so American
-# spelling is now the default everywhere except everylibrary and Holmes,
-# whose subject matter is itself British. Old Seoul's subject is Korean, so
-# it takes the default. The rules are written ONCE, in _HOUSE_RULES below,
+# Spelling is American (CLAUDE.md, 28 August 2026) except on everylibrary,
+# Holmes and London Index, whose subject matter is itself British. Dates are
+# month first on this account since 23 October 2026, his call, matching Seoul
+# Index: both are Seoul-facing. The rules are written ONCE, in _HOUSE_RULES below,
 # and every prompt includes that block; until 20 September 2026 translate()
 # and translate_title_only() carried their own copies, which had already
 # drifted from the gazette's in the wording of the quotation-mark rule.
@@ -605,7 +622,7 @@ _HOUSE_RULES = (
     '- NO serial comma: "drinks, ices and meat", never "drinks, ices, and meat"\n'
     '- Quote with double quotation marks, never single ones: a "comfort women" '
     'camp, not a \'comfort women\' camp\n'
-    '- Use British date format for any dates (e.g. 9 June 1972, not June 9 1972 '
+    '- Write dates month first (e.g. June 9, 1972, not 9 June 1972 '
     'or 06/09/1972)\n'
     '- Write quantities of one thousand or more with thousands separators '
     '(e.g. 3,000 officials, 25,000 spectators), but never put a separator in '
@@ -633,7 +650,7 @@ def translate(title_ko, description_ko, year):
         f'- Do not strengthen a verb. 단속 is a crackdown, not a seizure; 시찰 is an inspection, not a raid. Say what the Korean says happened, not what you suppose followed from it\n'
         f'- Do not add interpretation or extra context\n'
         + _HOUSE_RULES +
-        f'- date: the precise calendar date of the event ONLY if the Korean source explicitly states a specific day (e.g. 1968년 7월 17일, or 7월 17일). Format British: "17 July 1968". If a day and month are given without a year, complete it using the known Year above. If no specific day is stated, return an empty string. Never infer or guess a day.\n'
+        f'- date: the precise calendar date of the event ONLY if the Korean source explicitly states a specific day (e.g. 1968년 7월 17일, or 7월 17일). Format month first: "July 17, 1968". If a day and month are given without a year, complete it using the known Year above. If no specific day is stated, return an empty string. Never infer or guess a day.\n'
         f'- Return JSON only: {{"title": "...", "description": "...", "date": "..."}}'
     )
     return _claude_json(prompt)
@@ -1720,7 +1737,7 @@ def post_header(item, source, date_en=''):
     A dated source leads with the date (no calendar emoji: Apple draws that
     glyph as a fixed 'JUL 17', which would contradict every date that isn't
     17 July). When the caption stated a precise day, date_en carries it
-    ('17 July 1968') and it replaces the bare year; otherwise the year, or
+    ('July 17, 1968') and it replaces the bare year; otherwise the year, or
     'date unknown'.
 
     An undated source leads with the district instead. Printing 'date unknown'
@@ -2159,7 +2176,7 @@ def main():
     source = SOURCES[item['_source']]
 
     # A record that states its own exact day beats anything the model found.
-    date_en = item_date_en(item) or date_raw
+    date_en = item_date_en(item) or us_date(date_raw)
     if date_en:
         print(f'  Precise date: {date_en}')
 

@@ -108,7 +108,7 @@ class PlaceholderDate(unittest.TestCase):
 
     def test_a_gazette_day_is_still_a_day(self):
         self.assertEqual(seoul_post.item_date_en(
-            {'_source': 'gazette', 'date': '1982-01-07'}), '7 January 1982')
+            {'_source': 'gazette', 'date': '1982-01-07'}), 'January 7, 1982')
 
     def test_the_header_is_the_year(self):
         self.assertEqual(seoul_post.post_header(ITEM, LOC), '1904')
@@ -296,6 +296,18 @@ class PoolWriteBack(unittest.TestCase):
         self.assertNotIn('_line_ko', kept)
         self.assertIn('rights', kept)
 
+
+
+class MonthFirstDates(unittest.TestCase):
+    """English dates are month first on this account (23 October 2026)."""
+
+    def test_a_day_first_model_date_is_turned_round(self):
+        self.assertEqual(seoul_post.us_date('17 July 1968'), 'July 17, 1968')
+        self.assertEqual(seoul_post.us_date('3 May'), 'May 3')
+
+    def test_a_month_first_date_and_nothing_are_left_alone(self):
+        self.assertEqual(seoul_post.us_date('July 17, 1968'), 'July 17, 1968')
+        self.assertEqual(seoul_post.us_date(''), '')
 
 if __name__ == '__main__':
     unittest.main()
