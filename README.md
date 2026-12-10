@@ -151,7 +151,8 @@ What varies by source:
 
 Translation calls the [`claude` CLI](https://docs.claude.com/en/docs/claude-code/overview)
 (`claude -p`, Haiku model), which returns a compact JSON object with the
-English title and a one-sentence description, dates in day-first form. These
+English title and a one-sentence description. English dates are month first
+("July 17, 1968"); `us_date` turns round any the model writes day first. These
 calls run `--restricted --tools ""`: no tools at all. Two rules in the prompt:
 a description keeps a reason the Korean gives, and it does not strengthen a
 verb (단속 is a crackdown, not a seizure).
