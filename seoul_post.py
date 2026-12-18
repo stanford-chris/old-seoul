@@ -340,7 +340,7 @@ CLAUDE_TIMEOUT = 300
 # the appview keeps serving the old text, 16 August 2026), and a checker no
 # stronger than the writer mostly agrees with it. One call per post on a job
 # that runs twice a day, so the stronger model is affordable.
-TRANSLATE_MODEL = 'claude-haiku-4-5-20251001'
+TRANSLATE_MODEL = 'claude-haiku-5-5'
 CHECK_MODEL = 'claude-sonnet-5'
 
 # Attempts at a translation the check will accept. The second is a fresh
